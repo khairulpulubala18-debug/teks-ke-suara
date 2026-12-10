@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Teks ke Suara</title>
+<meta name="claude:search" content="Aplikasi web teks ke suara (text-to-speech) untuk voice over konten pendek. Ketik naskah, pilih suara Indonesia, Inggris atau Arab, atur usia dan karakter suara, lalu putar dan simpan sebagai file MP3. Tampilan cerah kuning, biru dan hijau di atas latar krem.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#FFFBEA; --card:#FFFFFF; --ink:#12263F; --muted:#5B6B80; --line:#F0E3A8;
+  --sun:#FFC72C; --sun-ink:#12263F; --sky:#1E9BFF; --leaf:#1FA85A; --warn:#B45309; --err:#C0392B;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1A2B; --card:#162840; --ink:#F4F7FB; --muted:#A9B8CC; --line:#2C4467;
+    --sun:#FFC72C; --sun-ink:#12263F; --sky:#5BB8FF; --leaf:#43D08A; --warn:#FFB454; --err:#FF8A7A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1A2B; --card:#162840; --ink:#F4F7FB; --muted:#A9B8CC; --line:#2C4467;
+  --sun:#FFC72C; --sun-ink:#12263F; --sky:#5BB8FF; --leaf:#43D08A; --warn:#FFB454; --err:#FF8A7A;
+  color-scheme: dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.wave{flex:none;display:flex;align-items:center;gap:4px;height:52px;padding:0 14px;border-radius:26px;background:var(--sun)}
+.wave i{display:block;width:5px;border-radius:3px;background:var(--sun-ink)}
+.wave i:nth-child(1){height:14px}.wave i:nth-child(2){height:30px}.wave i:nth-child(3){height:22px}
+.wave i:nth-child(4){height:36px}.wave i:nth-child(5){height:18px}
+h1{margin:0;font-size:1.65rem;line-height:1.15;letter-spacing:-.01em}
+.sub{margin:2px 0 0;color:var(--muted);font-size:.95rem}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px}
+label{display:block;font-weight:650;margin:0 0 6px}
+textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px}
+textarea{min-height:170px;resize:vertical}
+textarea:focus,select:focus,button:focus-visible,a.btn:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.count{text-align:right;color:var(--muted);font-size:.85rem;margin-top:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.grid .full{grid-column:1/-1}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;font:inherit;font-weight:700;border:0;border-radius:14px;padding:14px 16px;cursor:pointer;text-decoration:none}
+.go{margin-top:16px;background:var(--sun);color:var(--sun-ink);font-size:1.05rem}
+.go:disabled{opacity:.6;cursor:wait}
+.save{margin-top:10px;background:var(--leaf);color:#fff}
+.out{margin-top:16px}
+audio{width:100%;margin-top:6px}
+#status{margin:12px 0 0;font-size:.95rem;min-height:1.4em}
+#status.ok{color:var(--leaf)}#status.warn{color:var(--warn)}#status.err{color:var(--err)}
+.note{margin-top:14px;color:var(--muted);font-size:.85rem}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:no-preference){.go:not(:disabled):active{transform:scale(.98)}}
+@media (max-width:380px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div>
+      <h1>Teks ke Suara</h1>
+      <p class="sub">Ketik naskah, simpan sebagai MP3 untuk voice over.</p>
+    </div>
+  </div>
+
+  <section class="card">
+    <label for="text">Naskah</label>
+    <textarea id="text" maxlength="3000" placeholder="Tempel atau ketik naskah di sini…"></textarea>
+    <div class="count"><span id="n">0</span> / 3000 karakter</div>
+
+    <div class="grid">
+      <div class="full">
+        <label for="voice">Suara</label>
+        <select id="voice">
+          <option value="id-ID-ArdiNeural">Indonesia, pria (Ardi)</option>
+          <option value="id-ID-GadisNeural">Indonesia, wanita (Gadis)</option>
+          <option value="en-US-GuyNeural">Inggris AS, pria (Guy)</option>
+          <option value="en-US-AriaNeural">Inggris AS, wanita (Aria)</option>
+          <option value="en-US-AnaNeural">Inggris AS, anak (Ana)</option>
+          <option value="en-GB-RyanNeural">Inggris UK, pria (Ryan)</option>
+          <option value="ar-SA-HamedNeural">Arab, pria (Hamed)</option>
+          <option value="ar-SA-ZariyahNeural">Arab, wanita (Zariyah)</option>
+        </select>
+      </div>
+      <div>
+        <label for="age">Usia</label>
+        <select id="age">
+          <option value="dewasa">Dewasa</option>
+          <option value="remaja">Remaja</option>
+          <option value="anak">Anak</option>
+        </select>
+      </div>
+      <div>
+        <label for="char">Karakter</label>
+        <select id="char">
+          <option value="normal">Normal</option>
+          <option value="deep">Deep</option>
+          <option value="bass">Bass</option>
+          <option value="ceria">Ceria</option>
+        </select>
+      </div>
+    </div>
+
+    <button id="go" class="btn go" type="button">Buat suara</button>
+    <p id="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="out" class="card out" hidden>
+    <label for="player">Hasil</label>
+    <audio id="player" controls></audio>
+    <a id="save" class="btn save" hidden>Simpan MP3</a>
+  </section>
+
+  <p class="note">Usia dan karakter mengubah nada dan kecepatan suara yang dipilih, jadi hasilnya berupa pendekatan.</p>
+</main>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var AGE  = { dewasa:[0,0], remaja:[12,2], anak:[30,6] };
+  var CHAR = { normal:[0,0], deep:[-15,-4], bass:[-30,-8], ceria:[10,6] };
+  var url = null;
+
+  function clamp(v){ return Math.max(-50, Math.min(50, v)); }
+  function fmt(v, unit){ return (v >= 0 ? "+" : "-") + Math.abs(v) + unit; }
+  function say(msg, cls){ var s = $("status"); s.textContent = msg; s.className = cls || ""; }
+  function busy(b){ $("go").disabled = b; $("go").textContent = b ? "Membuat suara…" : "Buat suara"; }
+
+  $("text").addEventListener("input", function(){ $("n").textContent = $("text").value.length; });
+
+  function showAudio(blob){
+    if (url) URL.revokeObjectURL(url);
+    url = URL.createObjectURL(blob);
+    $("player").src = url;
+    var d = new Date(), p = function(n){ return String(n).padStart(2, "0"); };
+    var a = $("save");
+    a.href = url;
+    a.download = "suara-" + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + ".mp3";
+    a.hidden = false;
+    $("out").hidden = false;
+    $("player").play().catch(function(){});
+  }
+
+  function previewMode(text, voice, pitch, rate){
+    $("out").hidden = true;
+    if (!("speechSynthesis" in window)) {
+      say("Pratinjau: server suara belum aktif di sini, dan perangkat ini tidak punya suara bawaan.", "warn");
+      return;
+    }
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = voice.slice(0, 5);
+    u.pitch = Math.max(0.1, Math.min(2, 1 + pitch / 50));
+    u.rate = Math.max(0.5, Math.min(2, 1 + rate / 100));
+    speechSynthesis.speak(u);
+    say("Mode pratinjau: suara bawaan perangkat dipakai untuk mencoba. Tombol Simpan MP3 aktif setelah aplikasi ada di Netlify.", "warn");
+  }
+
+  $("go").addEventListener("click", async function(){
+    var text = $("text").value.trim();
+    if (!text) { say("Tulis naskah dulu.", "warn"); $("text").focus(); return; }
+
+    var voice = $("voice").value;
+    var a = AGE[$("age").value], c = CHAR[$("char").value];
+    var pitch = clamp(a[0] + c[0]), rate = clamp(a[1] + c[1]);
+
+    busy(true); say("");
+    try {
+      var res = await fetch("/.netlify/functions/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: text, voice: voice, pitch: fmt(pitch, "Hz"), rate: fmt(rate, "%") })
+      });
+      var type = res.headers.get("content-type") || "";
+      if (res.ok && type.indexOf("audio") === 0) {
+        showAudio(await res.blob());
+        say("Suara siap. Tekan Simpan MP3 untuk mengunduh.", "ok");
+      } else {
+        var msg = null;
+        try { msg = (await res.json()).error; } catch (e) {}
+        if (msg) say(msg, "err"); else previewMode(text, voice, pitch, rate);
+      }
+    } catch (e) {
+      previewMode(text, voice, pitch, rate);
+    } finally {
+      busy(false);
+    }
+  });
+})();
+</script>
+</body>
+</html>
